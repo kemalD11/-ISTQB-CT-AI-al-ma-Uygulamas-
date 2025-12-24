@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Test Uygulaması Set ve Sınav Modu</title>
+
+<style>
+:root{
+  --bg:#f4f6f8;
+  --card:#ffffff;
+  --text:#111827;
+  --muted:#6b7280;
+  --border:#e5e7eb;
+
+  --primary:#2563eb;      /* mavi */
+  --primary2:#1d4ed8;
+  --danger:#dc2626;       /* kırmızı */
+  --warning:#f59e0b;      /* turuncu */
+  --success:#16a34a;      /* yeşil */
+  --slate:#64748b;
+
+  /* Soru haritası canlı renkler */
+  --map-empty:#9ca3af;    /* gri */
+  --map-answered:#2563eb; /* canlı mavi */
+  --map-flag:#f59e0b;     /* canlı turuncu */
+  --map-correct:#16a34a;  /* yeşil */
+  --map-wrong:#dc2626;    /* kırmızı */
+}
+
+*{ box-sizing:border-box; }
+body { font-family: Arial, sans-serif; background:var(--bg); margin:0; padding:20px; color:var(--text); }
+.container { max-width: 980px; margin:auto; background:var(--card); padding:18px; border-radius:14px; border:1px solid var(--border); box-shadow: 0 10px 30px rgba(17,24,39,0.06); }
+h1 { text-align:center; margin:8px 0 14px 0; font-size:22px; }
+
+/* --------- Menü --------- */
+.topbar{
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
+  padding:10px; border:1px solid var(--border); border-radius:14px; background:#fbfbfc;
+  margin-bottom:12px;
+}
+.tabs{ display:flex; flex-wrap:wrap; gap:8px; }
+.tab{
+  padding:9px 12px; border-radius:12px; border:1px solid var(--border);
+  background:#fff; cursor:pointer; font-weight:700; font-size:13px;
+}
+.tab:hover{ border-color:#cbd5e1; }
+.tab-active{
+  border-color: rgba(37,99,235,0.55);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+}
+.actions{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+/* --------- Butonlar --------- */
+button, select, input {
+  padding:10px 12px; margin:0; border-radius:12px; border:1px solid var(--border);
+  cursor:pointer; font-size:14px; background:#fff;
+}
+button{
+  font-weight:700;
+  transition: transform .02s ease, box-shadow .12s ease, background .12s ease, border-color .12s ease;
+}
+button:hover { background:#f9fafb; border-color:#d1d5db; }
+button:active { transform: translateY(1px); }
+button:disabled, select:disabled, input:disabled { opacity:0.55; cursor:not-allowed; }
+
+.btn-primary{
+  background: linear-gradient(180deg, var(--primary), var(--primary2));
+  border-color: rgba(37,99,235,0.55);
+  color:#fff;
+}
+.btn-primary:hover{ filter: brightness(1.03); }
+.btn-danger{
+  background: linear-gradient(180deg, #ef4444, var(--danger));
+  border-color: rgba(220,38,38,0.55);
+  color:#fff;
+}
+.btn-ghost{ background:#fff; }
+.btn-soft{
+  background:#f8fafc;
+}
+.choice { display:block; width:100%; text-align:left; margin-top:10px; padding:12px 12px; border-radius:14px; }
+.selected { border:2px solid var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,0.12); }
+.correct { border:2px solid var(--success); background:#ecfdf3; }
+.wrong { border:2px solid var(--danger); background:#fef2f2; }
+
+textarea { width:100%; height:220px; margin-top:10px; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; padding:12px; border-radius:14px; border:1px solid var(--border); background:#fff; }
+.hidden { display:none; }
+hr { margin:16px 0; border:none; border-top:1px solid var(--border); }
+.row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.small { color:var(--muted); font-size:13px; }
+
+.badge { display:inline-block; padding:6px 10px; border-radius:999px; background:#eef2ff; border:1px solid #cfd8ff; font-weight:700; font-size:13px; }
+.badge-warn { background:#fff7ed; border-color:#fed7aa; }
+.badge-danger { background:#fef2f2; border-color:#fecaca; }
+.badge-ok { background:#ecfdf3; border-color:#bbf7d0; }
+.badge-bad { background:#fff1f2; border-color:#fecdd3; }
+
+.mapBox {
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fbfbfc;
+}
+.mapTitle { margin:0 0 8px 0; font-size:14px; color:#111827; }
+.mapGrid { display:flex; flex-wrap:wrap; gap:8px; }
+
+/* Soru haritası */
+.qnav{
+  width: 44px;
+  height: 38px;
+  padding: 0;
+  border-radius: 12px;
+  font-weight: 900;
+  border: 1px solid var(--border);
+  color:#111827;
+}
+.qnav:hover{ filter:brightness(1.03); }
+
+.qnav-empty { background: var(--map-empty); color:#fff; border-color: rgba(0,0,0,0.06); }
+.qnav-answered { background: var(--map-answered); color:#fff; border-color: rgba(37,99,235,0.55); }
+.qnav-flag { background: var(--map-flag); color:#111827; border-color: rgba(245,158,11,0.6); }
+
+.qnav-correct { background: var(--map-correct); color:#fff; border-color: rgba(22,163,74,0.55); }
+.qnav-wrong { background: var(--map-wrong); color:#fff; border-color: rgba(220,38,38,0.55); }
+
+.qnav-current { outline: 3px solid rgba(255,255,255,0.75); box-shadow:0 0 0 3px rgba(17,24,39,0.18); }
+.qnav-locked { opacity:0.8; }
+
+.pill {
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-size: 13px;
+  font-weight:800;
+}
+.pill-active {
+  border-color: rgba(37,99,235,0.55);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+}
+
+.card {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+}
+.listBtns { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.miniBtn {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  font-size: 13px;
+  font-weight:800;
+}
+.miniBtn:hover { background:#f1f5f9; }
+
+.tableWrap { overflow:auto; }
+table { border-collapse: collapse; width:100%; min-width: 780px; }
+th, td { border:1px solid var(--border); padding:8px; text-align:left; font-size:13px; }
+th { background:#fafafa; }
+
+.inline{
+  display:inline-flex; align-items:center; gap:8px;
+}
+.select{
+  padding:10px 12px;
+  border-radius:12px;
+  border:1px solid var(--border);
+  background:#fff;
+  font-weight:700;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h1>Test Uygulaması</h1>
+
+  <!-- Menü -->
+  <div class="topbar">
+    <div class="tabs">
+      <button class="tab tab-active" id="tabPractice" onclick="setTab('practice')">Pratik</button>
+      <button class="tab" id="tabExam" onclick="setTab('exam')">Sınav</button>
+      <button class="tab" id="tabSets" onclick="setTab('sets')">Setler</button>
+      <button class="tab" id="tabTools" onclick="setTab('tools')">Araçlar</button>
+    </div>
+
+    <div class="actions">
+      <div class="inline">
+        <span class="small"><b>Set Değiştir</b></span>
+        <select class="select" id="quickSetSelect"></select>
+        <button class="btn-soft" onclick="quickOpenSet()" id="quickOpenBtn">Aç</button>
+      </div>
+
+      <button class="btn-soft" onclick="toggleEditor()" id="toggleEditorBtn">Set Yöneticisi</button>
+      <button class="btn-soft" onclick="toggleHistory()" id="toggleHistoryBtn">Geçmiş</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <span class="badge" id="activeSetLabel">Aktif Set: yok</span>
+    <span class="badge" id="progressLabel">Soru: 0 / 0</span>
+    <span class="badge badge-warn" id="modeLabel">Mod: Pratik</span>
+    <span class="badge" id="timerLabel">Süre: --:--</span>
+    <span class="badge" id="statusLabel">Durum: --</span>
+  </div>
+
+  <div class="row" id="rowPractice">
+    <button class="btn-soft" onclick="restartPractice()" id="restartPracticeBtn" disabled>Pratikte Sıfırla</button>
+    <button class="btn-soft" onclick="prepareNewExam()" id="newExamBtn" disabled>Yeni Sınav Aynı Set</button>
+    <button class="btn-soft" onclick="startWrongRetake()" id="wrongRetakeBtn" disabled>Yanlışları Tekrar Çöz</button>
+    <button class="btn-soft hidden" onclick="backToFullSet()" id="backFullBtn">Tam Sete Dön</button>
+  </div>
+
+  <div class="row" id="rowExam">
+    <label class="small"><b>Sınav Süresi dk</b></label>
+    <input id="examMinutes" type="number" min="1" step="1" value="60" style="width:90px;">
+    <button class="btn-primary" onclick="startExam()" id="startExamBtn" disabled>🔒 Sınavı Başlat</button>
+    <button class="btn-danger" onclick="finishTest(true)" id="finishBtn" disabled>Testi Bitir</button>
+    <button class="btn-soft" onclick="showAnswers()" id="showKeyBtn" disabled>Doğru Cevapları Göster</button>
+  </div>
+
+  <div id="historyPanel" class="hidden card">
+    <div class="row" style="justify-content:space-between;">
+      <b>Sınav Geçmişi</b>
+      <div class="row">
+        <button class="miniBtn" onclick="exportHistory()">JSON Dışa Aktar</button>
+        <button class="miniBtn" onclick="clearHistory()">Geçmişi Temizle</button>
+      </div>
+    </div>
+    <div class="small" style="margin-top:6px;">Geçmiş localStorage içinde tutulur. Tarayıcı verisi silinirse geçmiş de silinir.</div>
+    <div class="tableWrap" style="margin-top:10px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Tarih</th>
+            <th>Set</th>
+            <th>Mod</th>
+            <th>Skor</th>
+            <th>Yüzde</th>
+            <th>Sonuç</th>
+            <th>Süre plan</th>
+            <th>Kalan süre</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="editor" class="hidden">
+    <hr>
+
+    <h3>1 Set Seç Aç</h3>
+    <div class="row">
+      <select id="setSelect"></select>
+      <button class="btn-soft" onclick="openSelectedSet()" id="openSetBtn">Seti Aç</button>
+      <button class="btn-danger" onclick="deleteSelectedSet()" id="deleteSelectedSetBtn">Set Sil</button>
+    </div>
+    <div class="small">Kaydettiğin setlerden birini seçip açabilirsin.</div>
+
+    <hr>
+
+    <h3>2 Yeni Set Kaydet veya Güncelle</h3>
+    <div class="row">
+      <input id="setName" type="text" placeholder="Set adı ör Set 3 TR" style="min-width:260px;">
+      <button class="btn-primary" onclick="saveSet()" id="saveSetBtn">Set Kaydet Güncelle</button>
+      <button class="btn-soft" onclick="loadQuestionsFromTextarea()" id="loadTempBtn">Bu JSONu Yükle Kaydetmeden</button>
+    </div>
+
+    <textarea id="jsonInput" placeholder='Buraya soru JSONunu yapıştır'></textarea>
+  </div>
+
+  <hr>
+
+  <div class="row" style="justify-content:space-between;">
+    <h3 id="questionText" style="margin:0;">Henüz set yüklenmedi. Set yöneticisinden bir set aç.</h3>
+    <button class="btn-soft" onclick="toggleFlagCurrent()" id="flagBtn" disabled>🏷️ İşaretle</button>
+  </div>
+
+  <div id="choices"></div>
+
+  <div id="questionMap" class="mapBox hidden">
+    <div class="row" style="justify-content:space-between;">
+      <p class="mapTitle"><b>Soru Haritası</b> tek tıkla git</p>
+
+      <div class="row">
+        <button class="pill pill-active" id="filterAll" onclick="setMapFilter('all')">Tümü</button>
+        <button class="pill" id="filterEmpty" onclick="setMapFilter('empty')">Boş</button>
+        <button class="pill" id="filterAnswered" onclick="setMapFilter('answered')">Cevaplı</button>
+        <button class="pill" id="filterFlag" onclick="setMapFilter('flag')">İşaretli</button>
+      </div>
+    </div>
+
+    <div id="mapGrid" class="mapGrid"></div>
+
+    <div class="small" style="margin-top:8px;">
+      Gri boş, Mavi cevaplı, Turuncu işaretli, Çerçeveli bulunduğun soru.
+      Test bitince: Yeşil doğru, Kırmızı yanlış.
+    </div>
+  </div>
+
+  <div id="wrongPanel" class="hidden card">
+    <b>Yanlış yaptığın sorular</b>
+    <div class="small" id="wrongHint" style="margin-top:6px;">Testi bitirince burada yanlış sorular görünür.</div>
+    <div class="listBtns" id="wrongBtns"></div>
+  </div>
+
+  <br>
+  <div class="row">
+    <button class="btn-soft" onclick="prevQuestion()" id="prevBtn">← Önceki</button>
+    <button class="btn-soft" onclick="nextQuestion()" id="nextBtn">Sonraki →</button>
+  </div>
+
+  <h3 id="result"></h3>
+</div>
+
+<script>
+/* -----------------------------
+   STORAGE
+------------------------------ */
+const STORAGE_KEY = "quiz_sets_v2_exam_mode";
+const HISTORY_KEY = "quiz_exam_history_v1";
+
+function readAllSets() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const obj = JSON.parse(raw);
+    return (obj && typeof obj === "object") ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAllSets(setsObj) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(setsObj));
+}
+
+function refreshSetDropdown() {
+  const select = document.getElementById("setSelect");
+  const quick = document.getElementById("quickSetSelect");
+  const sets = readAllSets();
+  const names = Object.keys(sets).sort((a,b)=>a.localeCompare(b));
+
+  const fill = (sel) => {
+    sel.innerHTML = "";
+    if (names.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Kayıtlı set yok";
+      sel.appendChild(opt);
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    for (const name of names) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name + " - " + sets[name].length + " soru";
+      sel.appendChild(opt);
+    }
+  };
+
+  fill(select);
+  fill(quick);
+}
+
+function quickOpenSet(){
+  const name = document.getElementById("quickSetSelect").value;
+  if(!name){ alert("Seçili set yok"); return; }
+  const sets = readAllSets();
+  const arr = sets[name];
+  if(!arr){ alert("Set bulunamadı"); return; }
+  loadQuestions(arr, name, true);
+  // pratik akışına dön
+  setTab("practice");
+}
+
+function readHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeHistory(arr) {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(arr));
+}
+
+/* -----------------------------
+   QUIZ STATE
+------------------------------ */
+let questions = [];
+let current = 0;
+let userAnswers = [];
+let finished = false;
+let showKey = false;
+let activeSetName = null;
+
+let examStarted = false;
+let examLocked = false;
+let secondsLeft = null;
+let timerId = null;
+let examPlannedMinutes = null;
+
+let lastScore = null;               // {correct, wrong, empty, percent, pass}
+let lastPerQuestion = null;         // "correct" | "wrong" | "empty"
+let lastWrongIndices = [];          // indices in current questions
+
+let flagged = [];                   // boolean
+let mapFilter = "all";              // all empty answered flag
+
+let baseQuestions = null;
+let baseSetName = null;
+let inWrongRetake = false;
+
+/* -----------------------------
+   MENU TABS
+------------------------------ */
+function setTab(tab){
+  const ids = ["tabPractice","tabExam","tabSets","tabTools"];
+  ids.forEach(id=>document.getElementById(id).classList.remove("tab-active"));
+
+  document.getElementById("rowPractice").classList.add("hidden");
+  document.getElementById("rowExam").classList.add("hidden");
+
+  if(tab==="practice"){
+    document.getElementById("tabPractice").classList.add("tab-active");
+    document.getElementById("rowPractice").classList.remove("hidden");
+  }
+  if(tab==="exam"){
+    document.getElementById("tabExam").classList.add("tab-active");
+    document.getElementById("rowExam").classList.remove("hidden");
+  }
+  if(tab==="sets"){
+    document.getElementById("tabSets").classList.add("tab-active");
+    document.getElementById("editor").classList.remove("hidden");
+    document.getElementById("historyPanel").classList.add("hidden");
+    return;
+  }
+  if(tab==="tools"){
+    document.getElementById("tabTools").classList.add("tab-active");
+    document.getElementById("historyPanel").classList.remove("hidden");
+    renderHistory();
+    return;
+  }
+
+  // sets/tools dışında editor/history kapalı kalsın
+  document.getElementById("editor").classList.add("hidden");
+  // history kullanıcı isterse açsın
+}
+
+/* -----------------------------
+   UI HELPERS
+------------------------------ */
+function toggleEditor() {
+  document.getElementById("editor").classList.toggle("hidden");
+}
+
+function toggleHistory() {
+  document.getElementById("historyPanel").classList.toggle("hidden");
+  renderHistory();
+}
+
+function exportHistory() {
+  const arr = readHistory();
+  const text = JSON.stringify(arr, null, 2);
+  navigator.clipboard.writeText(text).then(() => {
+    alert("Geçmiş JSON panoya kopyalandı");
+  }).catch(() => {
+    alert("Kopyalama başarısız. Tarayıcı izin vermedi.");
+  });
+}
+
+function clearHistory() {
+  if (!confirm("Geçmişi temizlemek istiyor musun")) return;
+  writeHistory([]);
+  renderHistory();
+}
+
+function renderHistory() {
+  const body = document.getElementById("historyBody");
+  if (document.getElementById("historyPanel").classList.contains("hidden")) return;
+
+  const arr = readHistory().slice().reverse();
+  body.innerHTML = "";
+
+  if (arr.length === 0) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td colspan='8'>Kayıt yok</td>";
+    body.appendChild(tr);
+    return;
+  }
+
+  for (const item of arr) {
+    const tr = document.createElement("tr");
+    const passText = item.pass ? "Başarılı" : "Başarısız";
+    const modeText = item.mode || "-";
+    const scoreText = item.correct + "D " + item.wrong + "Y " + item.empty + "B";
+    const planText = item.plannedMinutes ? (item.plannedMinutes + " dk") : "-";
+    const leftText = (typeof item.secondsLeft === "number") ? formatMMSS(item.secondsLeft) : "-";
+    tr.innerHTML =
+      "<td>" + (item.dateLocal || "-") + "</td>" +
+      "<td>" + escapeHtml(item.setName || "-") + "</td>" +
+      "<td>" + escapeHtml(modeText) + "</td>" +
+      "<td>" + scoreText + "</td>" +
+      "<td>%" + item.percent + "</td>" +
+      "<td>" + passText + "</td>" +
+      "<td>" + planText + "</td>" +
+      "<td>" + leftText + "</td>";
+    body.appendChild(tr);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+}
+
+function formatMMSS(sec) {
+  const mm = String(Math.floor(sec / 60)).padStart(2,"0");
+  const ss = String(sec % 60).padStart(2,"0");
+  return mm + ":" + ss;
+}
+
+function setStatusLabel() {
+  const el = document.getElementById("statusLabel");
+
+  if (!questions.length) {
+    el.innerText = "Durum: --";
+    el.className = "badge";
+    return;
+  }
+
+  if (!finished) {
+    el.innerText = examStarted ? "Durum: Devam ediyor" : "Durum: Hazır";
+    el.className = examStarted ? "badge badge-danger" : "badge badge-warn";
+    return;
+  }
+
+  if (lastScore) {
+    el.innerText = lastScore.pass ? "Durum: BAŞARILI" : "Durum: BAŞARISIZ";
+    el.className = lastScore.pass ? "badge badge-ok" : "badge badge-bad";
+  } else {
+    el.innerText = "Durum: Bitti";
+    el.className = "badge";
+  }
+}
+
+function setUiLabels() {
+  const total = questions.length;
+
+  document.getElementById("activeSetLabel").innerText =
+    "Aktif Set: " + (activeSetName ? activeSetName : "yok");
+
+  document.getElementById("progressLabel").innerText =
+    "Soru: " + (total ? (current+1) : 0) + " / " + total;
+
+  document.getElementById("modeLabel").innerText = examStarted ? "Mod: Sınav" : "Mod: Pratik";
+  document.getElementById("modeLabel").className = examStarted ? "badge badge-danger" : "badge badge-warn";
+
+  if (secondsLeft === null) {
+    document.getElementById("timerLabel").innerText = "Süre: --:--";
+    document.getElementById("timerLabel").className = "badge";
+  } else {
+    document.getElementById("timerLabel").innerText = "Süre: " + formatMMSS(secondsLeft);
+    document.getElementById("timerLabel").className = (secondsLeft <= 120) ? "badge badge-danger" : "badge badge-warn";
+  }
+
+  const flagBtn = document.getElementById("flagBtn");
+  if (!questions.length) {
+    flagBtn.disabled = true;
+    flagBtn.textContent = "🏷️ İşaretle";
+  } else {
+    flagBtn.disabled = false;
+    flagBtn.textContent = flagged[current] ? "✅ İşaretli" : "🏷️ İşaretle";
+  }
+
+  setStatusLabel();
+}
+
+function lockControlsDuringExam(lock) {
+  document.getElementById("toggleEditorBtn").disabled = lock;
+  document.getElementById("toggleHistoryBtn").disabled = lock;
+  document.getElementById("setSelect").disabled = lock || document.getElementById("setSelect").disabled;
+  document.getElementById("openSetBtn").disabled = lock;
+  document.getElementById("deleteSelectedSetBtn").disabled = lock;
+  document.getElementById("saveSetBtn").disabled = lock;
+  document.getElementById("loadTempBtn").disabled = lock;
+  document.getElementById("setName").disabled = lock;
+  document.getElementById("jsonInput").disabled = lock;
+  document.getElementById("examMinutes").disabled = lock;
+
+  // hızlı set değiştir (sınavda kilit)
+  document.getElementById("quickSetSelect").disabled = lock || document.getElementById("quickSetSelect").disabled;
+  document.getElementById("quickOpenBtn").disabled = lock;
+}
+
+/* -----------------------------
+   VALIDATION
+------------------------------ */
+function validateQuestions(arr) {
+  if (!Array.isArray(arr)) throw new Error("JSON bir dizi olmalı");
+  if (arr.length === 0) throw new Error("Soru listesi boş olamaz");
+
+  for (let i=0; i<arr.length; i++) {
+    const q = arr[i];
+    if (!q.q) throw new Error("Soru " + (i+1) + " q eksik");
+    if (!q.a || !q.b || !q.c || !q.d) throw new Error("Soru " + (i+1) + " a b c d eksik");
+    if (q.answer === undefined || q.answer === null) throw new Error("Soru " + (i+1) + " answer eksik");
+
+    const validKeys = ["a","b","c","d","e"];
+    if (Array.isArray(q.answer)) {
+      if (q.answer.length < 1) throw new Error("Soru " + (i+1) + " answer boş");
+      for (const k of q.answer) if (!validKeys.includes(k)) throw new Error("Soru " + (i+1) + " answer geçersiz");
+    } else {
+      if (!validKeys.includes(q.answer)) throw new Error("Soru " + (i+1) + " answer geçersiz");
+    }
+  }
+  return true;
+}
+
+/* -----------------------------
+   TIMER
+------------------------------ */
+function clearTimer() {
+  if (timerId !== null) {
+    clearInterval(timerId);
+    timerId = null;
+  }
+}
+
+function resetExamState() {
+  clearTimer();
+  examStarted = false;
+  examLocked = false;
+  secondsLeft = null;
+  examPlannedMinutes = null;
+  lockControlsDuringExam(false);
+  lastScore = null;
+  lastPerQuestion = null;
+  lastWrongIndices = [];
+  document.getElementById("wrongPanel").classList.add("hidden");
+  document.getElementById("wrongRetakeBtn").disabled = true;
+}
+
+/* -----------------------------
+   LOAD QUESTIONS
+------------------------------ */
+function loadQuestions(arr, setName=null, asBase=true) {
+  validateQuestions(arr);
+
+  resetExamState();
+
+  questions = arr;
+  current = 0;
+  userAnswers = new Array(questions.length).fill(null);
+  flagged = new Array(questions.length).fill(false);
+  finished = false;
+  showKey = false;
+  activeSetName = setName;
+  mapFilter = "all";
+
+  document.getElementById("result").innerText = "";
+
+  document.getElementById("startExamBtn").disabled = questions.length === 0;
+  document.getElementById("finishBtn").disabled = questions.length === 0;
+  document.getElementById("showKeyBtn").disabled = true;
+
+  document.getElementById("restartPracticeBtn").disabled = questions.length === 0;
+  document.getElementById("newExamBtn").disabled = questions.length === 0;
+
+  document.getElementById("backFullBtn").classList.add("hidden");
+  inWrongRetake = false;
+
+  if (asBase) {
+    baseQuestions = arr;
+    baseSetName = setName;
+  }
+
+  // setler arası geçiş daha net olsun
+  refreshSetDropdown();
+
+  setUiLabels();
+  render();
+}
+
+function loadQuestionsFromTextarea() {
+  const raw = document.getElementById("jsonInput").value.trim();
+  if (!raw) { alert("JSON kutusu boş"); return; }
+
+  try {
+    const arr = JSON.parse(raw);
+    loadQuestions(arr, null, true);
+  } catch (e) {
+    alert("JSON hatalı: " + (e.message || e));
+  }
+}
+
+function saveSet() {
+  const name = document.getElementById("setName").value.trim();
+  if (!name) { alert("Set adı yaz"); return; }
+
+  const raw = document.getElementById("jsonInput").value.trim();
+  if (!raw) { alert("JSON kutusu boş"); return; }
+
+  try {
+    const arr = JSON.parse(raw);
+    validateQuestions(arr);
+
+    const sets = readAllSets();
+    sets[name] = arr;
+    writeAllSets(sets);
+
+    refreshSetDropdown();
+    alert("Set kaydedildi: " + name + " - " + arr.length + " soru");
+
+  } catch (e) {
+    alert("Kaydetme hatası: " + (e.message || e));
+  }
+}
+
+function openSelectedSet() {
+  const select = document.getElementById("setSelect");
+  const name = select.value;
+  if (!name) { alert("Seçili set yok"); return; }
+
+  const sets = readAllSets();
+  const arr = sets[name];
+  if (!arr) { alert("Set bulunamadı"); return; }
+
+  loadQuestions(arr, name, true);
+  setTab("practice");
+}
+
+function deleteSelectedSet() {
+  const select = document.getElementById("setSelect");
+  const name = select.value;
+  if (!name) { alert("Seçili set yok"); return; }
+
+  const sets = readAllSets();
+  if (!sets[name]) { alert("Set bulunamadı"); return; }
+
+  if (!confirm(name + " setini silmek istiyor musun")) return;
+
+  delete sets[name];
+  writeAllSets(sets);
+  refreshSetDropdown();
+
+  if (activeSetName === name) {
+    questions = [];
+    userAnswers = [];
+    current = 0;
+    finished = false;
+    showKey = false;
+    activeSetName = null;
+
+    resetExamState();
+
+    document.getElementById("choices").innerHTML = "";
+    document.getElementById("questionMap").classList.add("hidden");
+    document.getElementById("questionText").innerText = "Henüz set yüklenmedi. Set yöneticisinden bir set aç.";
+    document.getElementById("result").innerText = "";
+
+    document.getElementById("startExamBtn").disabled = true;
+    document.getElementById("finishBtn").disabled = true;
+    document.getElementById("showKeyBtn").disabled = true;
+    document.getElementById("restartPracticeBtn").disabled = true;
+    document.getElementById("newExamBtn").disabled = true;
+
+    setUiLabels();
+  }
+
+  alert("Set silindi: " + name);
+}
+
+/* -----------------------------
+   EXAM MODE
+------------------------------ */
+function startExam() {
+  if (!questions.length) return;
+  if (examStarted) return;
+
+  const minutes = parseInt(document.getElementById("examMinutes").value, 10);
+  if (!Number.isFinite(minutes) || minutes < 1) {
+    alert("Sınav süresi en az 1 dakika olmalı");
+    return;
+  }
+
+  examStarted = true;
+  examLocked = false;
+  finished = false;
+  showKey = false;
+  lastScore = null;
+  lastPerQuestion = null;
+  lastWrongIndices = [];
+
+  current = 0;
+  secondsLeft = minutes * 60;
+  examPlannedMinutes = minutes;
+
+  lockControlsDuringExam(true);
+
+  document.getElementById("startExamBtn").disabled = true;
+  document.getElementById("restartPracticeBtn").disabled = true;
+  document.getElementById("finishBtn").disabled = false;
+  document.getElementById("showKeyBtn").disabled = true;
+  document.getElementById("wrongRetakeBtn").disabled = true;
+
+  document.getElementById("editor").classList.add("hidden");
+  document.getElementById("wrongPanel").classList.add("hidden");
+
+  clearTimer();
+  timerId = setInterval(() => {
+    if (secondsLeft === null) return;
+    secondsLeft--;
+
+    if (secondsLeft <= 0) {
+      secondsLeft = 0;
+      setUiLabels();
+      clearTimer();
+      finishTest(false);
+      return;
+    }
+    setUiLabels();
+  }, 1000);
+
+  setUiLabels();
+  render();
+}
+
+function prepareNewExam() {
+  if (!baseQuestions || !baseQuestions.length) return;
+
+  clearTimer();
+  examStarted = false;
+  examLocked = false;
+  secondsLeft = null;
+  examPlannedMinutes = null;
+
+  questions = baseQuestions;
+  activeSetName = baseSetName;
+
+  userAnswers = new Array(questions.length).fill(null);
+  flagged = new Array(questions.length).fill(false);
+  current = 0;
+  finished = false;
+  showKey = false;
+  lastScore = null;
+  lastPerQuestion = null;
+  lastWrongIndices = [];
+  mapFilter = "all";
+  inWrongRetake = false;
+
+  document.getElementById("result").innerText = "";
+  document.getElementById("wrongPanel").classList.add("hidden");
+  document.getElementById("wrongRetakeBtn").disabled = true;
+  document.getElementById("backFullBtn").classList.add("hidden");
+
+  lockControlsDuringExam(false);
+
+  document.getElementById("startExamBtn").disabled = false;
+  document.getElementById("restartPracticeBtn").disabled = false;
+  document.getElementById("finishBtn").disabled = false;
+  document.getElementById("showKeyBtn").disabled = true;
+
+  setUiLabels();
+  render();
+}
+
+function restartPractice() {
+  if (!questions.length) return;
+  if (examStarted) return;
+
+  userAnswers = new Array(questions.length).fill(null);
+  flagged = new Array(questions.length).fill(false);
+  current = 0;
+  finished = false;
+  showKey = false;
+  lastScore = null;
+  lastPerQuestion = null;
+  lastWrongIndices = [];
+  mapFilter = "all";
+
+  document.getElementById("result").innerText = "";
+  document.getElementById("wrongPanel").classList.add("hidden");
+  document.getElementById("wrongRetakeBtn").disabled = true;
+
+  setUiLabels();
+  render();
+}
+
+/* -----------------------------
+   FLAG AND FILTER
+------------------------------ */
+function toggleFlagCurrent() {
+  if (!questions.length) return;
+  flagged[current] = !flagged[current];
+  render();
+}
+
+function setMapFilter(mode) {
+  mapFilter = mode;
+
+  const ids = ["filterAll","filterEmpty","filterAnswered","filterFlag"];
+  ids.forEach(id => document.getElementById(id).classList.remove("pill-active"));
+
+  if (mode === "all") document.getElementById("filterAll").classList.add("pill-active");
+  if (mode === "empty") document.getElementById("filterEmpty").classList.add("pill-active");
+  if (mode === "answered") document.getElementById("filterAnswered").classList.add("pill-active");
+  if (mode === "flag") document.getElementById("filterFlag").classList.add("pill-active");
+
+  renderQuestionMap();
+}
+
+function hasAnswer(i) {
+  const ua = userAnswers[i];
+  if (ua === null) return false;
+  if (Array.isArray(ua)) return ua.length > 0;
+  return true;
+}
+
+/* -----------------------------
+   QUESTION MAP
+------------------------------ */
+function renderQuestionMap() {
+  const map = document.getElementById("questionMap");
+  const grid = document.getElementById("mapGrid");
+
+  if (!questions.length) {
+    map.classList.add("hidden");
+    return;
+  }
+
+  map.classList.remove("hidden");
+  grid.innerHTML = "";
+
+  for (let i = 0; i < questions.length; i++) {
+    const answered = hasAnswer(i);
+    const isFlag = flagged[i];
+
+    if (mapFilter === "empty" && answered) continue;
+    if (mapFilter === "answered" && !answered) continue;
+    if (mapFilter === "flag" && !isFlag) continue;
+
+    const btn = document.createElement("button");
+    btn.className = "qnav";
+
+    // Test bittiyse doğru/yanlış renkleri
+    if (finished && lastPerQuestion) {
+      if (lastPerQuestion[i] === "correct") btn.classList.add("qnav-correct");
+      else if (lastPerQuestion[i] === "wrong") btn.classList.add("qnav-wrong");
+      else btn.classList.add("qnav-empty");
+    } else {
+      if (isFlag) btn.classList.add("qnav-flag");
+      else btn.classList.add(answered ? "qnav-answered" : "qnav-empty");
+    }
+
+    if (i === current) btn.classList.add("qnav-current");
+    if (examLocked || finished) btn.classList.add("qnav-locked");
+
+    btn.textContent = String(i + 1);
+    btn.onclick = () => {
+      current = i;
+      render();
+    };
+    grid.appendChild(btn);
+  }
+}
+
+/* -----------------------------
+   RENDER
+------------------------------ */
+function render() {
+  setUiLabels();
+
+  if (!questions.length) return;
+
+  const q = questions[current];
+  document.getElementById("questionText").innerText = (current+1) + ". " + q.q;
+
+  const container = document.getElementById("choices");
+  container.innerHTML = "";
+
+  const keys = ["a","b","c","d","e"];
+  const correctKeys = Array.isArray(q.answer) ? q.answer : [q.answer];
+
+  keys.forEach(k => {
+    if (!q[k]) return;
+
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.innerText = k.toUpperCase() + ") " + q[k];
+
+    const ua = userAnswers[current];
+    const selected = Array.isArray(ua) ? ua.includes(k) : ua === k;
+    if (selected) btn.classList.add("selected");
+
+    if (finished && showKey) {
+      if (correctKeys.includes(k)) btn.classList.add("correct");
+      if (selected && !correctKeys.includes(k)) btn.classList.add("wrong");
+    }
+
+    btn.onclick = () => {
+      if (finished || examLocked) return;
+
+      if (Array.isArray(q.answer)) {
+        let arr = userAnswers[current];
+        if (!Array.isArray(arr)) arr = [];
+
+        if (arr.includes(k)) arr = arr.filter(x => x !== k);
+        else if (arr.length < q.answer.length) arr.push(k);
+
+        userAnswers[current] = arr;
+      } else {
+        userAnswers[current] = k;
+      }
+
+      render();
+    };
+
+    container.appendChild(btn);
+  });
+
+  renderQuestionMap();
+
+  document.getElementById("prevBtn").disabled = (current === 0);
+  document.getElementById("nextBtn").disabled = (current >= questions.length - 1);
+
+  document.getElementById("finishBtn").disabled = questions.length === 0 || finished || examLocked;
+  document.getElementById("showKeyBtn").disabled = !finished;
+}
+
+/* -----------------------------
+   NAV
+------------------------------ */
+function prevQuestion() {
+  if (!questions.length) return;
+  if (current > 0) current--;
+  render();
+}
+
+function nextQuestion() {
+  if (!questions.length) return;
+  if (current < questions.length - 1) current++;
+  render();
+}
+
+/* -----------------------------
+   FINISH AND HISTORY
+------------------------------ */
+function finishTest(manual) {
+  if (!questions.length) return;
+
+  let correct = 0, wrong = 0, empty = 0;
+
+  const sameSet = (a, b) => {
+    const sa = new Set(a);
+    const sb = new Set(b);
+    if (sa.size !== sb.size) return false;
+    for (const x of sa) if (!sb.has(x)) return false;
+    return true;
+  };
+
+  lastPerQuestion = new Array(questions.length).fill("empty");
+  lastWrongIndices = [];
+
+  questions.forEach((q, i) => {
+    const ua = userAnswers[i];
+
+    if (ua === null || (Array.isArray(ua) && ua.length === 0)) {
+      empty++;
+      lastPerQuestion[i] = "empty";
+      lastWrongIndices.push(i);
+      return;
+    }
+
+    const ca = Array.isArray(q.answer) ? q.answer : [q.answer];
+    const uaArr = Array.isArray(ua) ? ua : [ua];
+
+    if (sameSet(uaArr, ca)) {
+      correct++;
+      lastPerQuestion[i] = "correct";
+    } else {
+      wrong++;
+      lastPerQuestion[i] = "wrong";
+      lastWrongIndices.push(i);
+    }
+  });
+
+  const total = questions.length;
+  const percent = total ? Math.round((correct / total) * 100) : 0;
+
+  // ✅ Başarı eşiği %65
+  const pass = percent >= 65;
+
+  lastScore = { correct, wrong, empty, percent, pass };
+
+  finished = true;
+  examLocked = true;
+  clearTimer();
+
+  const reason = (examStarted && !manual) ? " - Süre doldu" : "";
+  const verdict = pass ? "BAŞARILI" : "BAŞARISIZ - Tekrar dene";
+  document.getElementById("result").innerText =
+    "Doğru: " + correct + " | Yanlış: " + wrong + " | Boş: " + empty +
+    " | Başarı: %" + percent + " | Sonuç: " + verdict + reason +
+    " (Geçme eşiği: %65)";
+
+  document.getElementById("showKeyBtn").disabled = false;
+  document.getElementById("newExamBtn").disabled = !baseQuestions || baseQuestions.length === 0;
+
+  renderWrongPanel();
+  document.getElementById("wrongRetakeBtn").disabled = lastWrongIndices.length === 0;
+
+  if (examStarted) {
+    const now = new Date();
+    const item = {
+      dateISO: now.toISOString(),
+      dateLocal: now.toLocaleString(),
+      setName: baseSetName || activeSetName || "Set",
+      mode: "Sınav",
+      plannedMinutes: examPlannedMinutes,
+      secondsLeft: secondsLeft,
+      correct, wrong, empty, percent, pass
+    };
+    const hist = readHistory();
+    hist.push(item);
+    writeHistory(hist);
+    renderHistory();
+  }
+
+  setUiLabels();
+  render();
+}
+
+function renderWrongPanel() {
+  const panel = document.getElementById("wrongPanel");
+  const hint = document.getElementById("wrongHint");
+  const btns = document.getElementById("wrongBtns");
+
+  panel.classList.remove("hidden");
+  btns.innerHTML = "";
+
+  if (!lastWrongIndices || lastWrongIndices.length === 0) {
+    hint.textContent = "Yanlış veya boş soru yok.";
+    return;
+  }
+
+  hint.textContent = "Bu numaralara tıklayıp soruya gidebilirsin.";
+
+  for (const idx of lastWrongIndices) {
+    const b = document.createElement("button");
+    b.className = "miniBtn";
+    b.textContent = String(idx + 1);
+    b.onclick = () => {
+      current = idx;
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    btns.appendChild(b);
+  }
+}
+
+function showAnswers() {
+  if (!finished) return;
+  showKey = true;
+  render();
+}
+
+/* -----------------------------
+   WRONG ONLY RETAKE
+------------------------------ */
+function startWrongRetake() {
+  if (!baseQuestions || !baseQuestions.length) return;
+  if (!lastWrongIndices || lastWrongIndices.length === 0) {
+    alert("Yanlış veya boş soru yok");
+    return;
+  }
+
+  const wrongIdx = lastWrongIndices.slice();
+  const retake = wrongIdx.map(i => baseQuestions[i]);
+
+  clearTimer();
+  examStarted = false;
+  examLocked = false;
+  secondsLeft = null;
+  examPlannedMinutes = null;
+  lockControlsDuringExam(false);
+
+  questions = retake;
+  activeSetName = (baseSetName ? baseSetName : "Set") + " - Yanlışlar";
+  inWrongRetake = true;
+
+  userAnswers = new Array(questions.length).fill(null);
+  flagged = new Array(questions.length).fill(false);
+  current = 0;
+  finished = false;
+  showKey = false;
+  lastScore = null;
+  lastPerQuestion = null;
+  lastWrongIndices = [];
+  mapFilter = "all";
+
+  document.getElementById("result").innerText = "";
+  document.getElementById("wrongPanel").classList.add("hidden");
+  document.getElementById("wrongRetakeBtn").disabled = true;
+
+  document.getElementById("backFullBtn").classList.remove("hidden");
+
+  document.getElementById("startExamBtn").disabled = false;
+  document.getElementById("restartPracticeBtn").disabled = false;
+  document.getElementById("finishBtn").disabled = false;
+  document.getElementById("showKeyBtn").disabled = true;
+
+  setUiLabels();
+  render();
+}
+
+function backToFullSet() {
+  if (!baseQuestions || !baseQuestions.length) return;
+  loadQuestions(baseQuestions, baseSetName, true);
+}
+
+/* -----------------------------
+   INIT
+------------------------------ */
+refreshSetDropdown();
+setTab("practice");
+setUiLabels();
+renderHistory();
+
+document.getElementById("startExamBtn").disabled = true;
+document.getElementById("finishBtn").disabled = true;
+document.getElementById("showKeyBtn").disabled = true;
+document.getElementById("restartPracticeBtn").disabled = true;
+document.getElementById("newExamBtn").disabled = true;
+document.getElementById("wrongRetakeBtn").disabled = true;
+</script>
+
+</body>
+</html>
